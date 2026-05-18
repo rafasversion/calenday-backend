@@ -1,0 +1,125 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.1.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model users {
+  id                   Int             @id @default(autoincrement())
+  username             String          @unique @db.VarChar(50)
+  name                 String?         @db.VarChar(100)
+  email                String          @unique @db.VarChar(100)
+  password_hash        String          @db.VarChar(255)
+  user_picture         String?         @db.Text
+  is_google_user       Boolean         @default(false)
+  reset_token          String?         @db.VarChar(255)
+  reset_token_expiry   DateTime?
+  created_at           DateTime?       @default(now())
+  tasks                tasks[]
+  tags                 tags[]
+  notifications        notifications[]
+  events               events[]
+}
+
+model tasks {
+  id             Int             @id @default(autoincrement())
+  author_id      Int
+  title          String          @db.VarChar(255)
+  description    String?         @db.Text
+  date_start     DateTime
+  date_end       DateTime
+  priority       task_priority   @default(medium)
+  status         task_status     @default(todo)
+  notify_at      DateTime?
+  created_at     DateTime?       @default(now())
+  users          users           @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  task_tags      task_tags[]
+}
+
+model events {
+  id             Int             @id @default(autoincrement())
+  author_id      Int
+  title          String          @db.VarChar(255)
+  description    String?         @db.Text
+  date_start     DateTime
+  date_end       DateTime?
+  location       String?         @db.VarChar(255)
+  color          String          @default("#3182ce") @db.VarChar(7)
+  recurrence     recurrence_type @default(none)
+  notify_at      DateTime?
+  created_at     DateTime?       @default(now())
+  users          users           @relation(fields: [author_id], references: [id], onDelete: Cascade)
+}
+
+model tags {
+  id             Int             @id @default(autoincrement())
+  author_id      Int
+  name           String          @db.VarChar(100)
+  color          String          @default("#8e9768") @db.VarChar(7)
+  users          users           @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  task_tags      task_tags[]
+}
+
+model task_tags {
+  task_id Int
+  tag_id  Int
+  tasks   tasks @relation(fields: [task_id], references: [id], onDelete: Cascade)
+  tags    tags  @relation(fields: [tag_id], references: [id], onDelete: Cascade)
+
+  @@id([task_id, tag_id])
+}
+
+model attachments {
+  id        Int             @id @default(autoincrement())
+  ref_id    Int
+  ref_type  ref_type
+  url       String          @db.Text
+  type      attachment_type
+}
+
+model notifications {
+  id           Int               @id @default(autoincrement())
+  user_id      Int
+  from_user_id Int?
+  message      String            @db.Text
+  is_read      Boolean           @default(false)
+  type         ref_type
+  ref_id       Int?
+  ref_type     ref_type?
+  created_at   DateTime?         @default(now())
+  users        users             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+enum task_status {
+  todo
+  doing
+  done
+}
+
+enum task_priority {
+  low
+  medium
+  high
+}
+
+enum attachment_type {
+  image
+  file
+  video
+}
+
+enum recurrence_type {
+  none
+  daily
+  weekdays
+  monthly
+}
+
+enum ref_type {
+  task
+  event
+}
